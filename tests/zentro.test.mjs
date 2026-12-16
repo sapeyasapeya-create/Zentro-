@@ -1272,13 +1272,37 @@ test("issue #23: home.html has a back-to-top button before the toast", () => {
   const css = fs.readFileSync(path.join(process.cwd(), "style.css"), "utf8");
   assert.match(css, /#back-to-top\s*\{[^}]*position:\s*fixed/);
   assert.match(css, /#back-to-top\s*\{[^}]*left:\s*20px/);
+  assert.match(css, /#back-to-top\s*\{[^}]*border:\s*1px solid #00c2ff/);
+  assert.match(css, /#back-to-top\s*\{[^}]*box-shadow:[^}]*rgba\(0, 194, 255/);
   assert.match(css, /#back-to-top\.visible/);
 });
 
-test("issue #23: script.js toggles the button after 300px and smooth-scrolls", () => {
+test("issue #23: script.js shows/hides the button after 300px and smooth-scrolls", () => {
   const script = fs.readFileSync(path.join(process.cwd(), "script.js"), "utf8");
   assert.match(script, /getElementById\("back-to-top"\)/);
   assert.match(script, /window\.scrollY > 300/);
-  assert.match(script, /classList\.toggle\("visible"/);
+  assert.match(script, /document\.addEventListener\("DOMContentLoaded"/);
+  assert.match(script, /if \(!backToTopButton\) return;/);
+  assert.match(script, /classList\.add\("visible"\)/);
+  assert.match(script, /classList\.remove\("visible"\)/);
   assert.match(script, /window\.scrollTo\(\{ top: 0, behavior: "smooth" \}\)/);
+});
+
+test("issue #23: back-to-top button appears on scroll and smooth-scrolls on click", () => {
+  const app = loadHtmlApp("home.html");
+  const { document, window } = app;
+  const button = document.getElementById("back-to-top");
+  assert.equal(button.classList.contains("visible"), false);
+  window.scrollY = 301;
+  window.dispatchEvent({ type: "scroll" });
+  assert.equal(button.classList.contains("visible"), true);
+  window.scrollY = 300;
+  window.dispatchEvent({ type: "scroll" });
+  assert.equal(button.classList.contains("visible"), false);
+  let scrollOptions;
+  window.scrollTo = (options) => {
+    scrollOptions = options;
+  };
+  button.dispatchEvent({ type: "click" });
+  assert.deepEqual(scrollOptions, { top: 0, behavior: "smooth" });
 });
